@@ -1,0 +1,6 @@
+<!-- Placeholder: Add your app icon here -->
+<!-- Generate icons using: https://www.npmjs.com/package/cordova-res -->
+<svg width="512" height="512" xmlns="http://www.w3.org/2000/svg">
+  <rect width="512" height="512" fill="#667eea"/>
+  <text x="50%" y="50%" font-size="120" fill="white" text-anchor="middle" dy=".3em" font-family="Arial, sans-serif" font-weight="bold">WV</text>
+</svg>

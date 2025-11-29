@@ -1,0 +1,9 @@
+<ion-content [fullscreen]="true" class="ion-no-padding">
+  <iframe 
+    [src]="webviewUrl" 
+    (load)="onIframeLoad($event)"
+    (error)="onIframeError($event)"
+    class="webview-iframe"
+    allow="payment; geolocation; microphone; camera">
+  </iframe>
+</ion-content>

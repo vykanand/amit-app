@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test WebView Page</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      padding: 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+    }
+    h1 { color: #333; margin-bottom: 24px; font-size: 24px; }
+    .section {
+      margin-bottom: 24px;
+      padding: 16px;
+      background: #f5f5f5;
+      border-radius: 8px;
+    }
+    .section h2 {
+      font-size: 18px;
+      margin-bottom: 12px;
+      color: #667eea;
+    }
+    button {
+      background: #667eea;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      margin: 4px;
+      transition: background 0.3s;
+    }
+    button:hover { background: #5568d3; }
+    button:active { transform: scale(0.98); }
+    .status {
+      margin-top: 12px;
+      padding: 12px;
+      background: white;
+      border-radius: 6px;
+      font-size: 12px;
+      color: #666;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .success { color: #10b981; font-weight: 600; }
+    .error { color: #ef4444; font-weight: 600; }
+    input {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🚀 WebView Test Page</h1>
+    
+    <div class="section">
+      <h2>💳 Payment Gateway Test</h2>
+      <input type="number" id="amount" placeholder="Amount (e.g., 100)" value="100">
+      <input type="text" id="currency" placeholder="Currency (e.g., USD)" value="USD">
+      <input type="text" id="description" placeholder="Description" value="Test Payment">
+      <div>
+        <button onclick="processPayment()">Process Payment</button>
+        <button onclick="initStripe()">Initialize Stripe</button>
+        <button onclick="initPayPal()">Initialize PayPal</button>
+      </div>
+      <div id="paymentStatus" class="status">Ready to process payment...</div>
+    </div>
+
+    <div class="section">
+      <h2>🔔 Push Notification Test</h2>
+      <input type="text" id="notifTitle" placeholder="Notification Title" value="Hello!">
+      <input type="text" id="notifBody" placeholder="Notification Body" value="This is a test notification">
+      <button onclick="sendNotification()">Send Notification</button>
+      <div id="notificationStatus" class="status">Ready to send notification...</div>
+    </div>
+
+    <div class="section">
+      <h2>📱 App Communication</h2>
+      <div id="appStatus" class="status">Waiting for app to connect...</div>
+    </div>
+  </div>
+
+  <script>
+    // Listen for messages from native app
+    window.addEventListener('message', function(event) {
+      console.log('Received message from app:', event.data);
+      
+      const message = event.data;
+      
+      switch(message.type) {
+        case 'appReady':
+          updateStatus('appStatus', '✅ App connected successfully! Platform: ' + message.platform, 'success');
+          break;
+        
+        case 'paymentResult':
+          const result = message.data;
+          updateStatus('paymentStatus', 
+            `✅ Payment successful!\nTransaction ID: ${result.transactionId}\nAmount: ${result.amount} ${result.currency}\nTime: ${result.timestamp}`,
+            'success'
+          );
+          break;
+        
+        case 'paymentInitialized':
+          updateStatus('paymentStatus',
+            `✅ ${message.provider.toUpperCase()} initialized!\n${JSON.stringify(message.data, null, 2)}`,
+            'success'
+          );
+          break;
+        
+        case 'notificationSent':
+          updateStatus('notificationStatus', '✅ Notification sent successfully!', 'success');
+          break;
+        
+        case 'pushToken':
+          updateStatus('notificationStatus', `✅ Push token received: ${message.token}`, 'success');
+          break;
+        
+        case 'pushReceived':
+          updateStatus('notificationStatus', 
+            `📬 Notification received:\nTitle: ${message.notification.title}\nBody: ${message.notification.body}`,
+            'success'
+          );
+          break;
+        
+        case 'error':
+          updateStatus('appStatus', `❌ Error: ${message.error}`, 'error');
+          break;
+      }
+    });
+
+    function processPayment() {
+      const amount = document.getElementById('amount').value;
+      const currency = document.getElementById('currency').value;
+      const description = document.getElementById('description').value;
+      
+      updateStatus('paymentStatus', '⏳ Processing payment...', '');
+      
+      // Send message to native app
+      window.parent.postMessage({
+        type: 'payment',
+        action: 'process',
+        data: {
+          amount: parseFloat(amount),
+          currency: currency,
+          description: description
+        }
+      }, '*');
+    }
+
+    function initStripe() {
+      const amount = document.getElementById('amount').value;
+      const currency = document.getElementById('currency').value;
+      
+      updateStatus('paymentStatus', '⏳ Initializing Stripe...', '');
+      
+      window.parent.postMessage({
+        type: 'payment',
+        action: 'initializeStripe',
+        data: {
+          amount: parseFloat(amount),
+          currency: currency
+        }
+      }, '*');
+    }
+
+    function initPayPal() {
+      const amount = document.getElementById('amount').value;
+      const currency = document.getElementById('currency').value;
+      
+      updateStatus('paymentStatus', '⏳ Initializing PayPal...', '');
+      
+      window.parent.postMessage({
+        type: 'payment',
+        action: 'initializePayPal',
+        data: {
+          amount: parseFloat(amount),
+          currency: currency
+        }
+      }, '*');
+    }
+
+    function sendNotification() {
+      const title = document.getElementById('notifTitle').value;
+      const body = document.getElementById('notifBody').value;
+      
+      updateStatus('notificationStatus', '⏳ Sending notification...', '');
+      
+      window.parent.postMessage({
+        type: 'notification',
+        action: 'send',
+        data: {
+          title: title,
+          body: body
+        }
+      }, '*');
+    }
+
+    function updateStatus(elementId, message, className) {
+      const element = document.getElementById(elementId);
+      element.textContent = message;
+      element.className = 'status ' + className;
+    }
+
+    // Test connection on load
+    window.addEventListener('load', function() {
+      console.log('Test page loaded, attempting to connect to app...');
+      window.parent.postMessage({ type: 'test', message: 'Hello from iframe' }, '*');
+    });
+  </script>
+</body>
+</html>
